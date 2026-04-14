@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>TaskHub | Sua carteira de dinheiro de bolso</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#3B82F6',   /* 信任蓝 */
+                        primaryLight: '#EFF6FF',
+                        secondary: '#10B981', /* 安全绿 */
+                        accent: '#F59E0B',    /* 暖阳金 */
+                        accentLight: '#FFFBEB',
+                        bgSoft: '#F8FAFC',    /* 高级灰白背景 */
+                        textMain: '#1E293B',
+                        textMuted: '#64748B',
+                    },
+                    boxShadow: {
+                        'soft': '0 10px 40px -10px rgba(0,0,0,0.05)',
+                        'floating': '0 20px 40px -15px rgba(59, 130, 246, 0.2)',
+                    }
+                }
+            }
+        }
+    </script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+    
+    <style>
+        body {
+            background-color: #F8FAFC;
+            color: #1E293B;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* 隐藏主页面滚动条直到海报消失 */
+        body.splash-active {
+            overflow: hidden;
+        }
+
+        .mobile-container {
+            max-width: 480px;
+            margin: 0 auto;
+            position: relative;
+            background: #F8FAFC;
+            min-height: 100vh;
+            padding-bottom: 140px;
+        }
+
+        /* --- 开屏海报样式 --- */
+        #splashScreen {
+            background: linear-gradient(135deg, #1E3A8A 0%, #3B82F6 100%);
+        }
+        
+        .hero-section {
+            background: linear-gradient(145deg, #EFF6FF 0%, #DBEAFE 100%);
+            border-bottom-left-radius: 32px;
+            border-bottom-right-radius: 32px;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .hero-section::after {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -20%;
+            width: 300px;
+            height: 300px;
+            background: radial-gradient(circle, rgba(255,255,255,0.8) 0%, rgba(255,255,255,0) 70%);
+            border-radius: 50%;
+        }
+
+        .premium-card {
+            background: #FFFFFF;
+            border-radius: 20px;
+            box-shadow: 0 10px 40px -10px rgba(0,0,0,0.04);
+            border: 1px solid rgba(255,255,255,1);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .icon-box {
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .tag-soft {
+            background: #EFF6FF;
+            color: #3B82F6;
+            font-size: 0.75rem;
+            padding: 4px 10px;
+            border-radius: 100px;
+            font-weight: 600;
+        }
+
+        .btn-premium {
+            background: #3B82F6;
+            color: white;
+            font-size: 1.05rem;
+            font-weight: 700;
+            border-radius: 100px;
+            box-shadow: 0 12px 24px -8px rgba(59, 130, 246, 0.4);
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            height: 56px;
+            border: none;
+            outline: none;
+            cursor: pointer;
+        }
+        .btn-premium:active {
+            transform: translateY(2px);
+            box-shadow: 0 4px 12px -4px rgba(59, 130, 246, 0.4);
+        }
+
+        /* 手风琴折叠动画样式 */
+        .expand-content {
+            max-height: 0;
+            opacity: 0;
+            overflow: hidden;
+            transition: max-height 0.3s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s ease;
+        }
+        .expand-content.active {
+            opacity: 1;
+        }
+        
+        .gs-up {
+            opacity: 0;
+        }
+    </style>
+</head>
+<body class="splash-active">
+
+<div id="splashScreen" class="fixed inset-0 z-[200] flex flex-col items-center justify-center cursor-pointer overflow-hidden">
+    <div class="absolute top-0 left-0 w-64 h-64 bg-white/10 rounded-full blur-3xl transform -translate-x-1/2 -translate-y-1/2"></div>
+    <div class="absolute bottom-10 right-0 w-80 h-80 bg-accent/20 rounded-full blur-3xl transform translate-x-1/3"></div>
+
+    <div class="relative z-10 flex flex-col items-center text-center px-6 w-full">
+        <div class="splash-item w-24 h-24 bg-white/10 backdrop-blur-md rounded-[28px] border border-white/20 shadow-2xl flex items-center justify-center mb-6">
+            <i data-lucide="wallet" class="w-12 h-12 text-white"></i>
+        </div>
+        
+        <h1 class="splash-item text-4xl font-extrabold text-white mb-2 tracking-tight drop-shadow-md">
+            TaskHub
+        </h1>
+        <p class="splash-item text-blue-100 text-lg font-medium mb-10 tracking-wide">
+            Sua carteira de dinheiro de bolso
+        </p>
+
+        <div class="splash-item bg-white/10 backdrop-blur-sm border border-white/20 rounded-full px-5 py-2.5 flex items-center gap-2 shadow-lg">
+            <i data-lucide="sparkles" class="w-4 h-4 text-accent"></i>
+            <span class="text-white text-[13px] font-medium">1.204 novas tarefas lucrativas hoje</span>
+        </div>
+    </div>
+
+    <div class="absolute bottom-12 flex flex-col items-center splash-item">
+        <span class="text-white/60 text-[11px] mb-2 tracking-widest uppercase animate-pulse">Toque em qualquer lugar para entrar</span>
+        <i data-lucide="chevron-down" class="w-5 h-5 text-white/40 animate-bounce"></i>
+    </div>
+</div>
+
+<div class="mobile-container">
+
+    <section class="hero-section px-6 pt-14 pb-24 z-0">
+        <div class="relative z-10">
+            <div class="inline-flex items-center gap-1.5 bg-white/60 backdrop-blur-md text-primary px-3 py-1.5 rounded-full text-[11px] font-bold mb-5 shadow-sm gs-up uppercase tracking-wide">
+                <i data-lucide="activity" class="w-3.5 h-3.5"></i>
+                Mais de 300 mil usuários
+            </div>
+            <h1 class="text-3xl font-extrabold text-textMain mb-3 leading-tight tracking-tight gs-up">
+                Não desperdice<br>
+                seu <span class="text-primary">tempo livre</span>
+            </h1>
+            <p class="text-textMuted text-sm gs-up leading-relaxed pr-4">
+                Sem necessidade de habilidades. Transforme seu tempo de deslocamento em ganhos reais com apenas alguns toques.
+            </p>
+        </div>
+    </section>
+
+    <div class="px-6 -mt-14 relative z-20 gs-up">
+        <div class="premium-card p-6 flex items-center justify-between">
+            <div>
+                <p class="text-textMuted text-xs font-medium mb-1 flex items-center gap-1.5">
+                    <i data-lucide="shield-check" class="w-4 h-4 text-secondary"></i> Ganhos distribuídos hoje (⊙)
+                </p>
+                <div class="relative inline-flex items-center mt-1">
+                    <div class="text-textMain font-black text-[32px] font-sans tracking-tight num-count transform origin-left" data-target="864205">0,00</div>
+                </div>
+            </div>
+            <div class="icon-box bg-primaryLight text-primary w-14 h-14 rounded-2xl shadow-sm">
+                <i data-lucide="wallet" class="w-7 h-7"></i>
+            </div>
+        </div>
+    </div>
+
+    <section class="px-6 mt-10">
+        <div class="mb-5 gs-up">
+            <h2 class="text-[22px] font-bold text-textMain tracking-tight">Como ganhar no TaskHub?</h2>
+            <p class="text-[13px] text-textMuted mt-1">3 formas seguras e legais. Clique para ver.</p>
+        </div>
+
+        <div class="space-y-4">
+            <div class="premium-card p-5 gs-up block cursor-pointer transition-colors hover:bg-slate-50" onclick="toggleAccordion(this)">
+                <div class="flex justify-between items-start mb-3">
+                    <div class="flex items-center gap-3">
+                        <div class="icon-box bg-blue-50 text-blue-500">
+                            <i data-lucide="mouse-pointer-click" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-[15px] text-textMain">Tarefas Fáceis</h3>
+                            <p class="text-[11px] text-textMuted mt-0.5">Curtir, Seguir, Pesquisas curtas</p>
+                        </div>
+                    </div>
+                    <i data-lucide="chevron-down" class="w-5 h-5 text-slate-300 transition-transform duration-300 chevron-icon"></i>
+                </div>
+                <div class="bg-bgSoft rounded-xl p-3 flex justify-between items-center border border-slate-100">
+                    <span class="text-[11px] text-textMuted flex items-center gap-1 font-medium">
+                        <i data-lucide="clock" class="w-3.5 h-3.5"></i> Tempo livre
+                    </span>
+                    <span class="text-textMain font-bold text-sm">0,5 ⊙ ~ 2,0 ⊙ /vez</span>
+                </div>
+                
+                <div class="expand-content">
+                    <div class="pt-4 mt-2 border-t border-slate-100 space-y-3">
+                        <div class="flex justify-between items-center bg-white p-2.5 rounded-lg border border-slate-50">
+                            <div class="flex items-center gap-2">
+                                <i data-lucide="heart" class="w-4 h-4 text-rose-400"></i>
+                                <span class="text-[13px] text-textMain font-semibold">Curtir vídeos curtos</span>
+                            </div>
+                            <span class="text-blue-600 font-bold text-sm">+ 0,50 ⊙</span>
+                        </div>
+                        <div class="flex justify-between items-center bg-white p-2.5 rounded-lg border border-slate-50">
+                            <div class="flex items-center gap-2">
+                                <i data-lucide="file-text" class="w-4 h-4 text-amber-400"></i>
+                                <span class="text-[13px] text-textMain font-semibold">Pesquisa p/ iniciantes</span>
+                            </div>
+                            <span class="text-blue-600 font-bold text-sm">+ 2,00 ⊙</span>
+                        </div>
+                        <button onclick="event.stopPropagation(); showDownloadModal()" class="w-full mt-2 py-3 bg-blue-50 text-blue-600 text-[13px] font-bold rounded-xl border border-blue-100 hover:bg-blue-100 transition-colors flex justify-center items-center gap-1.5">
+                            <i data-lucide="arrow-down-to-line" class="w-4 h-4"></i> Obter tarefa no App
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="premium-card p-5 gs-up block cursor-pointer transition-colors hover:bg-slate-50" onclick="toggleAccordion(this)">
+                <div class="flex justify-between items-start mb-3">
+                    <div class="flex items-center gap-3">
+                        <div class="icon-box bg-indigo-50 text-indigo-500">
+                            <i data-lucide="gamepad-2" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-[15px] text-textMain">Alta Recompensa</h3>
+                            <p class="text-[11px] text-textMuted mt-0.5">Testar apps e novos jogos</p>
+                        </div>
+                    </div>
+                    <i data-lucide="chevron-down" class="w-5 h-5 text-slate-300 transition-transform duration-300 chevron-icon"></i>
+                </div>
+                <div class="bg-bgSoft rounded-xl p-3 flex justify-between items-center border border-slate-100">
+                    <span class="text-[11px] text-textMuted flex items-center gap-1 font-medium">
+                        <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> 2-3 missões diárias
+                    </span>
+                    <span class="text-textMain font-bold text-sm">5,0 ⊙ ~ 50,0 ⊙ /vez</span>
+                </div>
+
+                <div class="expand-content">
+                    <div class="pt-4 mt-2 border-t border-slate-100 space-y-3">
+                        <div class="flex justify-between items-center bg-white p-2.5 rounded-lg border border-slate-50">
+                            <div class="flex items-center gap-2">
+                                <i data-lucide="smartphone" class="w-4 h-4 text-indigo-400"></i>
+                                <span class="text-[13px] text-textMain font-semibold">Jogar RPG até nv. 10</span>
+                            </div>
+                            <span class="text-indigo-600 font-bold text-sm">+ 15,00 ⊙</span>
+                        </div>
+                        <div class="flex justify-between items-center bg-white p-2.5 rounded-lg border border-slate-50">
+                            <div class="flex items-center gap-2">
+                                <i data-lucide="line-chart" class="w-4 h-4 text-emerald-400"></i>
+                                <span class="text-[13px] text-textMain font-semibold">Abrir conta em banco</span>
+                            </div>
+                            <span class="text-indigo-600 font-bold text-sm">+ 35,00 ⊙</span>
+                        </div>
+                        <button onclick="event.stopPropagation(); showDownloadModal()" class="w-full mt-2 py-3 bg-indigo-50 text-indigo-600 text-[13px] font-bold rounded-xl border border-indigo-100 hover:bg-indigo-100 transition-colors flex justify-center items-center gap-1.5">
+                            <i data-lucide="arrow-down-to-line" class="w-4 h-4"></i> Obter tarefa no App
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="premium-card p-5 border border-accent/20 bg-gradient-to-b from-white to-accentLight gs-up block cursor-pointer transition-colors" onclick="toggleAccordion(this)">
+                <div class="flex justify-between items-start mb-3">
+                    <div class="flex items-center gap-3">
+                        <div class="icon-box bg-orange-100 text-accent">
+                            <i data-lucide="users" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-[15px] text-textMain">Convide e Ganhe</h3>
+                            <p class="text-[11px] text-textMuted mt-0.5">Ganhos passivos a longo prazo</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="tag-soft !bg-orange-100 !text-accent !px-2 !py-1 !text-[10px] uppercase">Renda Passiva</span>
+                        <i data-lucide="chevron-down" class="w-5 h-5 text-accent/50 transition-transform duration-300 chevron-icon"></i>
+                    </div>
+                </div>
+                <div class="bg-white/60 rounded-xl p-3 flex justify-between items-center border border-white shadow-sm">
+                    <span class="text-[11px] text-textMuted font-medium">Ganhos Esperados</span>
+                    <span class="text-accent font-bold text-sm">Ilimitado</span>
+                </div>
+
+                <div class="expand-content">
+                    <div class="pt-4 mt-2 border-t border-orange-100/50 space-y-3">
+                        <div class="flex justify-between items-center bg-white/50 p-2.5 rounded-lg">
+                            <div class="flex items-center gap-2">
+                                <i data-lucide="user-plus" class="w-4 h-4 text-orange-400"></i>
+                                <span class="text-[13px] text-textMain font-semibold">Convidar 1 amigo</span>
+                            </div>
+                            <span class="text-accent font-bold text-sm">+ 10,00 ⊙</span>
+                        </div>
+                        <div class="flex justify-between items-center bg-white/50 p-2.5 rounded-lg">
+                            <div class="flex items-center gap-2">
+                                <i data-lucide="pie-chart" class="w-4 h-4 text-orange-400"></i>
+                                <span class="text-[13px] text-textMain font-semibold">Comissão de tarefas</span>
+                            </div>
+                            <span class="text-accent font-bold text-sm">15% Vitalício</span>
+                        </div>
+                        <button onclick="event.stopPropagation(); showDownloadModal()" class="w-full mt-2 py-3 bg-orange-100 text-accent text-[13px] font-bold rounded-xl border border-orange-200 hover:bg-orange-200 transition-colors flex justify-center items-center gap-1.5">
+                            <i data-lucide="share" class="w-4 h-4"></i> Obter pôster de convite
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="px-6 mt-10 mb-8">
+        <h2 class="text-[20px] font-bold text-textMain mb-4 gs-up tracking-tight">Nossos Compromissos</h2>
+        <div class="grid grid-cols-2 gap-3">
+            <div class="relative overflow-hidden bg-white rounded-2xl p-4 border border-slate-100 shadow-[0_4px_20px_-10px_rgba(0,0,0,0.05)] gs-up group transition-all duration-300 hover:shadow-md hover:-translate-y-0.5">
+                <div class="absolute -right-4 -bottom-4 w-20 h-20 bg-rose-50 rounded-full blur-2xl transition-transform duration-500 group-hover:scale-150"></div>
+                <i data-lucide="ban" class="absolute -right-2 -bottom-2 w-14 h-14 text-rose-500/10 transform -rotate-12 transition-transform duration-500 group-hover:scale-110 group-hover:rotate-0"></i>
+                <div class="relative z-10">
+                    <div class="flex items-center gap-2 mb-2">
+                        <div class="w-8 h-8 rounded-lg bg-rose-50 text-rose-500 flex items-center justify-center shrink-0">
+                            <i data-lucide="ban" class="w-4 h-4"></i>
+                        </div>
+                        <h4 class="font-bold text-[13px] text-textMain tracking-tight">Zero Investimento</h4>
+                    </div>
+                    <p class="text-[11px] text-textMuted leading-tight mt-1">Sem taxas ocultas ou depósitos exigidos.</p>
+                </div>
+            </div>
+            
+            <div class="relative overflow-hidden bg-white rounded-2xl p-4 border border-slate-100 shadow-[0_4px_20px_-10px_rgba(0,0,0,0.05)] gs-up group transition-all duration-300 hover:shadow-md hover:-translate-y-0.5">
+                <div class="absolute -right-4 -bottom-4 w-20 h-20 bg-amber-50 rounded-full blur-2xl transition-transform duration-500 group-hover:scale-150"></div>
+                <i data-lucide="zap" class="absolute -right-2 -bottom-2 w-14 h-14 text-amber-500/10 transform -rotate-12 transition-transform duration-500 group-hover:scale-110 group-hover:rotate-0"></i>
+                <div class="relative z-10">
+                    <div class="flex items-center gap-2 mb-2">
+                        <div class="w-8 h-8 rounded-lg bg-amber-50 text-amber-500 flex items-center justify-center shrink-0">
+                            <i data-lucide="zap" class="w-4 h-4"></i>
+                        </div>
+                        <h4 class="font-bold text-[13px] text-textMain tracking-tight">Saque Rápido</h4>
+                    </div>
+                    <p class="text-[11px] text-textMuted leading-tight mt-1">Pagamentos rápidos e processados na hora.</p>
+                </div>
+            </div>
+
+            <div class="relative overflow-hidden bg-white rounded-2xl p-4 border border-slate-100 shadow-[0_4px_20px_-10px_rgba(0,0,0,0.05)] gs-up group transition-all duration-300 hover:shadow-md hover:-translate-y-0.5">
+                <div class="absolute -right-4 -bottom-4 w-20 h-20 bg-emerald-50 rounded-full blur-2xl transition-transform duration-500 group-hover:scale-150"></div>
+                <i data-lucide="lock" class="absolute -right-2 -bottom-2 w-14 h-14 text-emerald-500/10 transform -rotate-12 transition-transform duration-500 group-hover:scale-110 group-hover:rotate-0"></i>
+                <div class="relative z-10">
+                    <div class="flex items-center gap-2 mb-2">
+                        <div class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-500 flex items-center justify-center shrink-0">
+                            <i data-lucide="lock" class="w-4 h-4"></i>
+                        </div>
+                        <h4 class="font-bold text-[13px] text-textMain tracking-tight">Recompensa Segura</h4>
+                    </div>
+                    <p class="text-[11px] text-textMuted leading-tight mt-1">Plataforma garantida, 100% legal e segura.</p>
+                </div>
+            </div>
+
+            <div class="relative overflow-hidden bg-white rounded-2xl p-4 border border-slate-100 shadow-[0_4px_20px_-10px_rgba(0,0,0,0.05)] gs-up group transition-all duration-300 hover:shadow-md hover:-translate-y-0.5">
+                <div class="absolute -right-4 -bottom-4 w-20 h-20 bg-blue-50 rounded-full blur-2xl transition-transform duration-500 group-hover:scale-150"></div>
+                <i data-lucide="refresh-cw" class="absolute -right-2 -bottom-2 w-14 h-14 text-blue-500/10 transform -rotate-12 transition-transform duration-500 group-hover:scale-110 group-hover:rotate-0"></i>
+                <div class="relative z-10">
+                    <div class="flex items-center gap-2 mb-2">
+                        <div class="w-8 h-8 rounded-lg bg-blue-50 text-blue-500 flex items-center justify-center shrink-0">
+                            <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                        </div>
+                        <h4 class="font-bold text-[13px] text-textMain tracking-tight">Tarefas 24/7</h4>
+                    </div>
+                    <p class="text-[11px] text-textMuted leading-tight mt-1">Muitas tarefas disponíveis a qualquer hora do dia.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="px-6 mt-8 gs-up">
+        <div class="bg-primaryLight rounded-2xl p-5 border border-blue-100 flex items-start gap-4">
+            <div class="icon-box bg-primary text-white shrink-0 shadow-sm">
+                <i data-lucide="gift" class="w-5 h-5"></i>
+            </div>
+            <div>
+                <h3 class="font-bold text-primary text-[15px] mb-1">Bônus de Iniciante</h3>
+                <p class="text-[12px] text-textMuted mb-3 leading-relaxed">
+                    Junte-se agora e conclua o tutorial simples para resgatar seu pacote exclusivo de iniciante.
+                </p>
+                <div class="flex items-center gap-1.5 text-[11px] text-slate-500">
+                    <i data-lucide="message-circle" class="w-3.5 h-3.5"></i>
+                    Suporte Oficial: <span class="select-all bg-white px-1.5 py-0.5 rounded font-mono text-primary font-medium">TaskHub_VIP</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="px-6 mt-8 gs-up">
+        <div class="border-t border-slate-200 pt-5 pb-6">
+            <h5 class="text-[11px] font-bold text-slate-400 mb-3 flex items-center gap-1.5 uppercase tracking-wider">
+                <i data-lucide="info" class="w-3 h-3"></i>
+                Isenção de Responsabilidade e Termos
+            </h5>
+            <ol class="text-[10px] text-slate-400 leading-relaxed space-y-2 pl-3 list-decimal">
+                <li>Ganhos não garantidos: A renda real depende da execução pessoal, tipo de tarefa e qualidade da conclusão.</li>
+                <li>Restrição de idade: Proibido para menores de 18 anos acessarem e usarem os serviços desta plataforma.</li>
+                <li>Limitações: Alguns resultados de experiências estão sujeitos a regras de jogos ou eventos de terceiros.</li>
+                <li>Declaração de independência: Site independente, não afiliado a plataformas de terceiros. Os direitos pertencem a esta plataforma.</li>
+            </ol>
+        </div>
+    </section>
+
+    <div class="fixed bottom-0 left-0 right-0 w-full max-w-[480px] mx-auto bg-white/90 backdrop-blur-xl border-t border-slate-100 p-5 pb-safe z-40">
+        <button onclick="showDownloadModal()" class="btn-premium w-full">
+            <i data-lucide="arrow-down-to-line" class="w-5 h-5"></i>
+            Baixe o App e Comece
+        </button>
+        <p class="text-center text-[10px] text-slate-400 mt-3 font-medium flex items-center justify-center gap-1">
+            <i data-lucide="shield" class="w-3 h-3"></i> Dedicado a fornecer uma plataforma segura
+        </p>
+    </div>
+
+    <div id="downloadModal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-[100] hidden flex items-center justify-center opacity-0 transition-opacity duration-300">
+        <div id="modalContent" class="bg-white rounded-2xl p-6 w-11/12 max-w-[320px] shadow-2xl transform scale-95 transition-transform duration-300 flex flex-col items-center text-center">
+            
+            <div id="stateLoading" class="flex flex-col items-center w-full">
+                <i data-lucide="loader-2" class="w-10 h-10 text-primary animate-spin mb-4"></i>
+                <h3 class="text-textMain font-bold text-[18px] mb-1">Preparando o download...</h3>
+                <p class="text-textMuted text-[13px]">Alocando o melhor servidor para você</p>
+            </div>
+
+            <div id="stateError" class="hidden flex flex-col items-center w-full">
+                <div class="w-12 h-12 rounded-full bg-red-50 flex items-center justify-center text-red-500 mb-4">
+                    <i data-lucide="alert-circle" class="w-7 h-7"></i>
+                </div>
+                <h3 class="text-textMain font-bold text-[18px] mb-1">Falha no carregamento</h3>
+                <p class="text-textMuted text-[13px] mb-5 leading-relaxed">Tempo limite de rede ou servidor ocupado, tente novamente mais tarde.</p>
+                <button onclick="closeModal()" class="w-full bg-slate-100 hover:bg-slate-200 text-textMain font-bold py-3.5 rounded-xl transition-colors">
+                    Entendi
+                </button>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    // 1. 初始化 Lucide Icons
+    lucide.createIcons();
+    gsap.registerPlugin(ScrollTrigger);
+
+    // 2. 开屏海报动画逻辑
+    const splashScreen = document.getElementById('splashScreen');
+    
+    gsap.from('.splash-item', {
+        y: 20,
+        opacity: 0,
+        duration: 0.8,
+        stagger: 0.15,
+        ease: "power3.out",
+        delay: 0.2
+    });
+
+    splashScreen.addEventListener('click', () => {
+        gsap.to(splashScreen, {
+            opacity: 0,
+            duration: 0.5,
+            onComplete: () => {
+                splashScreen.style.display = 'none';
+                document.body.classList.remove('splash-active');
+                initMainAnimations();
+            }
+        });
+    });
+
+    // 3. 主页面动画与数字实时滚动逻辑
+    function initMainAnimations() {
+        gsap.utils.toArray('.gs-up').forEach((element, i) => {
+            gsap.to(element, {
+                y: 0,
+                opacity: 1,
+                duration: 0.8,
+                ease: "power2.out",
+                delay: i < 5 ? i * 0.1 : 0, 
+                scrollTrigger: {
+                    trigger: element,
+                    start: "top 95%",
+                }
+            });
+        });
+
+        const countElements = document.querySelectorAll('.num-count');
+        countElements.forEach(el => {
+            const baseNumber = parseInt(el.getAttribute('data-target'));
+            let currentObj = { val: 0 };
+            
+            ScrollTrigger.create({
+                trigger: el,
+                start: "top 95%",
+                onEnter: () => {
+                    gsap.to(currentObj, {
+                        val: baseNumber,
+                        duration: 2.0,
+                        ease: "power3.out",
+                        onUpdate: function() {
+                            // 巴西葡萄牙语数字格式 (1.000,00)
+                            el.innerHTML = currentObj.val.toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+                        },
+                        onComplete: function() {
+                            startLiveSimulation(el, currentObj);
+                        }
+                    });
+                }
+            });
+        });
+    }
+
+    // 实时模拟金额增长与动效特效
+    function startLiveSimulation(element, dataObj) {
+        function triggerNextUpdate() {
+            // 每次随机增加 0.5 到 2.5 之间的金额
+            const randomIncrement = Math.random() * 2 + 0.5;
+            dataObj.val += randomIncrement;
+            
+            // 巴西数字格式输出
+            element.innerHTML = dataObj.val.toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+
+            // === 加钱特效 ===
+            gsap.fromTo(element, 
+                { scale: 1.05, color: '#10B981' }, 
+                { scale: 1, color: '#1E293B', duration: 0.4, clearProps: "all", ease: "back.out(2)" } 
+            );
+
+            const parent = element.parentElement; 
+            const floatEl = document.createElement('span');
+            floatEl.className = 'absolute -right-20 -top-4 text-secondary text-sm font-bold pointer-events-none drop-shadow-sm whitespace-nowrap';
+            // 飘字巴西数字格式输出
+            floatEl.innerText = '+ ' + randomIncrement.toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' ⊙';
+            parent.appendChild(floatEl);
+
+            gsap.to(floatEl, {
+                y: -25,
+                opacity: 0,
+                duration: 1.2,
+                ease: "power1.out",
+                onComplete: () => floatEl.remove() 
+            });
+            // ======================
+
+            const nextDelay = Math.random() * 2000 + 1500;
+            setTimeout(triggerNextUpdate, nextDelay);
+        }
+        
+        setTimeout(triggerNextUpdate, 1000);
+    }
+
+    // 4. 手风琴展开逻辑
+    function toggleAccordion(card) {
+        const content = card.querySelector('.expand-content');
+        const chevron = card.querySelector('.chevron-icon');
+
+        if (content.style.maxHeight && content.style.maxHeight !== '0px') {
+            content.style.maxHeight = '0px';
+            content.classList.remove('active');
+            chevron.classList.remove('rotate-180');
+        } else {
+            content.style.maxHeight = content.scrollHeight + "px";
+            content.classList.add('active');
+            chevron.classList.add('rotate-180');
+            lucide.createIcons();
+        }
+    }
+
+    // 5. 弹窗加载逻辑
+    let loadingTimeout;
+    const downloadModal = document.getElementById('downloadModal');
+    const modalContent = document.getElementById('modalContent');
+    const stateLoading = document.getElementById('stateLoading');
+    const stateError = document.getElementById('stateError');
+
+    function showDownloadModal() {
+        stateLoading.classList.remove('hidden');
+        stateError.classList.add('hidden');
+        
+        downloadModal.classList.remove('hidden');
+        void downloadModal.offsetWidth;
+        
+        downloadModal.classList.remove('opacity-0');
+        modalContent.classList.remove('scale-95');
+        modalContent.classList.add('scale-100');
+
+        loadingTimeout = setTimeout(() => {
+            stateLoading.classList.add('hidden');
+            stateError.classList.remove('hidden');
+        }, 2500);
+    }
+
+    function closeModal() {
+        downloadModal.classList.add('opacity-0');
+        modalContent.classList.remove('scale-100');
+        modalContent.classList.add('scale-95');
+        
+        clearTimeout(loadingTimeout);
+
+        setTimeout(() => {
+            downloadModal.classList.add('hidden');
+        }, 300);
+    }
+</script>
+</body>
+</html>
